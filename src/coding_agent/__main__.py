@@ -4,23 +4,7 @@ import argparse
 import asyncio
 import sys
 
-from coding_agent.config import load_settings
-from coding_agent.llm import LLMClient
-
-SYSTEM_PROMPT = "You are Coding-Agent, a terminal coding assistant."
-
-
-async def run_chat(prompt: str) -> None:
-    settings = load_settings()
-    client = LLMClient(settings)
-    messages = [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": prompt},
-    ]
-
-    async for text in client.stream_text(messages):
-        print(text, end="", flush=True)
-    print()
+from coding_agent.agent import run_agent
 
 
 def main() -> None:
@@ -29,12 +13,14 @@ def main() -> None:
     args = parser.parse_args()
 
     try:
-        asyncio.run(run_chat(args.prompt))
+        answer = asyncio.run(run_agent(args.prompt))
     except KeyboardInterrupt:
         print("\nInterrupted.", file=sys.stderr)
     except RuntimeError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         raise SystemExit(1) from None
+    else:
+        print(answer)
 
 
 if __name__ == "__main__":
