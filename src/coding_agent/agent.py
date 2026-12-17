@@ -6,10 +6,11 @@ from typing import Any
 from coding_agent.config import load_settings
 from coding_agent.llm import LLMClient
 from coding_agent.tools import TOOL_FUNCTIONS, TOOLS
+from coding_agent.permissions import TOOLS_REQUIRING_APPROVAL, ask_for_approval
 
 SYSTEM_PROMPT = (
     "你是 Coding-Agent，一个终端编程助手。"
-    "需要查看项目时，请使用提供的工具。"
+    "需要查看或修改项目时，请使用提供的工具。"
     "传给工具的文件路径必须相对于项目根目录。"
     "信息足够时，直接回答用户。"
 )
@@ -65,6 +66,10 @@ async def run_agent(prompt: str) -> str:
                     result = f"错误：{name} 的参数必须是一个 JSON 对象"
                 elif name not in TOOL_FUNCTIONS:
                     result = f"错误：未知工具：{name}"
+                elif name in TOOLS_REQUIRING_APPROVAL and not (
+                    await ask_for_approval(name, arguments)
+                ):
+                    result = "用户拒绝了这次工具调用"
                 else:
                     try:
                         result = TOOL_FUNCTIONS[name](**arguments)
